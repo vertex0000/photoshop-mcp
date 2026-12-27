@@ -8,7 +8,8 @@
 #     package that already exists.
 #   - variable NPM_TRUSTED_PUBLISHING = true: after npmjs.com → package →
 #     Settings → Trusted Publisher is set to this repo and workflow
-#     (publish-npm.yml). Then NPM_TOKEN can be deleted; GitHub OIDC is used.
+#     (publish-npm.yml). It is used before NPM_TOKEN; once one OIDC publish
+#     has worked, NPM_TOKEN can be deleted.
 # Without either, the job only logs a notice and stops.
 #
 # Version: if package.json holds a version newer than the one on npm, that
@@ -46,10 +47,12 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING }}
         run: |
-          if [[ -n "$NPM_TOKEN" ]]; then
-            echo "mode=token" >> "$GITHUB_OUTPUT"
-          elif [[ "$TRUSTED" == "true" ]]; then
+          # Trusted Publishing wins when switched on, so it can be validated
+          # while NPM_TOKEN is still kept as a fallback.
+          if [[ "$TRUSTED" == "true" ]]; then
             echo "mode=oidc" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$NPM_TOKEN" ]]; then
+            echo "mode=token" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::Not published: set the NPM_TOKEN secret (first publish) or the NPM_TRUSTED_PUBLISHING=true variable (after Trusted Publisher is set on npmjs.com)."
             echo "mode=off" >> "$GITHUB_OUTPUT"
