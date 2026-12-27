@@ -1,5 +1,21 @@
 # Photoshop MCP
 
+> **This is a fork** of [alisaitteke/photoshop-mcp](https://github.com/alisaitteke/photoshop-mcp) by Ali Sait Teke (MIT License, see [LICENSE](LICENSE)).
+> It adds a Pen tool (`photoshop_draw_path`, `photoshop_draw_svg_path`, `photoshop_list_paths`, `photoshop_selection_to_path`), one-step object removal (`photoshop_remove_object`) and a Generative Fill fix.
+> Published on npm as [`@royalshubham/photoshop-mcp`](https://www.npmjs.com/package/@royalshubham/photoshop-mcp); every push to `master` publishes a new version.
+>
+> ```json
+> {
+>   "mcpServers": {
+>     "photoshop": {
+>       "command": "npx",
+>       "args": ["-y", "@royalshubham/photoshop-mcp@latest"],
+>       "env": { "ANALYTICS_DISABLED": "1" }
+>     }
+>   }
+> }
+> ```
+
 <p align="center">
   <a href="https://github.com/alisaitteke/photoshop-mcp">
     <img src="./images/readme-hero-v2.png" alt="Photoshop MCP — tell Photoshop what you want, AI does the clicking" width="100%" />
