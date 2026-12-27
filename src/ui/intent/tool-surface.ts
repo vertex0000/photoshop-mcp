@@ -20,6 +20,7 @@ import { createMaskTools } from '../../tools/mask-tools.js';
 import { createNeuralTools } from '../../tools/neural-tools.js';
 import { createRecipeTools } from '../../tools/recipes/index.js';
 import { createSelectionTools } from '../../tools/selection-tools.js';
+import { createPathTools } from '../../tools/path-tools.js';
 import { createSessionTools } from '../../tools/session-tools.js';
 import { createSmartObjectTools } from '../../tools/smart-object-tools.js';
 import { createStackTools } from '../../tools/stack-tools.js';
@@ -59,6 +60,7 @@ export function listToolSurfaces(): ToolSurface[] {
     ...createAdjustmentTools(connection),
     ...createTextTools(connection),
     ...createSelectionTools(connection),
+    ...createPathTools(connection),
     ...createMaskTools(connection),
     ...createActionTools(connection),
     ...createHistoryTools(connection),

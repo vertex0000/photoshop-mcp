@@ -1,6 +1,6 @@
 # Available Tools
 
-**128 tools total** — 111 atomic `photoshop_*` tools plus 17 recipe `photoshop_recipe_*` workflows (single undo step each).
+**133 tools total** — 116 atomic `photoshop_*` tools plus 17 recipe `photoshop_recipe_*` workflows (single undo step each).
 
 Reference for all atomic `photoshop_*` MCP tools exposed by this server (parameters, examples, and return shapes).
 
@@ -949,6 +949,101 @@ Release (remove) the clipping mask from the active layer (or a named layer).
 photoshop_release_clipping_mask()
 ```
 
+### Paths & Pen Tool
+
+Draw vector paths the way the Pen tool does: anchor points with optional bezier handles, open or closed, several subpaths per path. Each call is one history step (`photoshop_undo` removes it). Coordinates are document pixels, origin top-left, y grows downwards.
+
+Every anchor has an `in` handle (shapes the curve arriving from the previous anchor) and an `out` handle (shapes the curve leaving towards the next anchor). Leave both out for a sharp corner with straight segments.
+
+`output` picks what the path becomes:
+- `path` (default): a saved path in the Paths panel (Pen tool in Path mode).
+- `shape_layer`: an editable vector shape layer with `fill` and/or `stroke` (Pen tool in Shape mode). Black fill when neither is given.
+- `pixels`: fill and/or stroke the path onto a new raster layer (`new_layer: false` paints on the active layer).
+- `selection`: load the path as a pixel selection (`feather`, `anti_alias`).
+
+With `shape_layer`, `pixels` and `selection` the helper path is removed afterwards unless `keep_path: true`.
+
+#### `photoshop_draw_path`
+Pen tool from anchor points.
+
+**Parameters:**
+- `points` (array): one subpath — `{ x, y, in?: {x, y}, out?: {x, y}, smooth? }` in drawing order (at least 2)
+- `closed` (boolean, optional): with `points`, close back to the first anchor (default `false`)
+- `subpaths` (array): instead of `points`, several shapes — `{ points, closed?, operation?: "add" | "subtract" | "intersect" | "exclude" }`
+- `output` (string, optional): `path` | `shape_layer` | `pixels` | `selection`
+- `name` (string, optional): path name in the Paths panel (default `Pen Path`)
+- `layer_name` (string, optional): name of the new layer
+- `fill` (object, optional): `{ red, green, blue }`
+- `stroke` (object, optional): `{ red, green, blue, width? }` (width in px, default 2)
+- `new_layer`, `keep_path`, `feather`, `anti_alias` (optional): see above
+
+**Returns:** JSON `{ ok, summary, details: { output, path_name?, layer_name?, subpath_count, point_count, bounds } }`
+
+```javascript
+// Example: red heart as a shape layer
+photoshop_draw_path({
+  points: [
+    { x: 200, y: 120, in: { x: 140, y: 40 }, out: { x: 260, y: 40 } },
+    { x: 200, y: 320, in: { x: 330, y: 200 }, out: { x: 70, y: 200 } }
+  ],
+  closed: true,
+  output: "shape_layer",
+  fill: { red: 220, green: 30, blue: 60 }
+})
+
+// Example: open zig-zag stroked 6px onto a new layer
+photoshop_draw_path({
+  points: [{ x: 50, y: 300 }, { x: 150, y: 200 }, { x: 250, y: 300 }, { x: 350, y: 200 }],
+  output: "pixels",
+  stroke: { red: 0, green: 0, blue: 0, width: 6 }
+})
+```
+
+#### `photoshop_draw_svg_path`
+Pen tool from SVG path data (the `d` attribute). Supports `M L H V C S Q T A Z`, absolute and relative, several subpaths. Quadratics and arcs are converted to cubic beziers.
+
+**Parameters:**
+- `svg_path` (string, required): path data, e.g. `"M10 10 C 40 0 60 0 90 10 Z"`
+- `scale` (number, optional): multiply SVG coordinates (default 1)
+- `offset_x`, `offset_y` (number, optional): pixels added after scaling
+- `fit_to` (object, optional): `{ left, top, width, height }` — scale uniformly and center in this box (overrides scale/offset)
+- Same `output`, `name`, `layer_name`, `fill`, `stroke`, `new_layer`, `keep_path`, `feather`, `anti_alias` as `photoshop_draw_path`
+
+**Returns:** same shape as `photoshop_draw_path`
+
+```javascript
+// Example: recreate an icon, fitted into a 400×400 box
+photoshop_draw_svg_path({
+  svg_path: "M12 2 L15 9 L22 9 L16.5 13.5 L18.5 21 L12 16.5 L5.5 21 L7.5 13.5 L2 9 L9 9 Z",
+  fit_to: { left: 100, top: 100, width: 400, height: 400 },
+  output: "shape_layer",
+  fill: { red: 255, green: 200, blue: 0 },
+  stroke: { red: 0, green: 0, blue: 0, width: 4 }
+})
+```
+
+#### `photoshop_list_paths`
+List the paths in the active document (read-only).
+
+**Parameters:** none
+
+**Returns:** JSON `{ ok, summary, details: { count, paths: [{ name, kind, subpath_count, point_count }] } }`
+
+#### `photoshop_selection_to_path`
+Convert the active pixel selection into a work path (Make Work Path).
+
+**Parameters:**
+- `tolerance` (number, optional): 0.5–10 px (default 2); lower follows the edge more closely
+- `name` (string, optional): save the work path under this name
+
+**Returns:** JSON `{ ok, summary, details: { path_name, tolerance, subpath_count, point_count } }`
+
+```javascript
+// Example: cutout to editable path
+photoshop_select_subject({})
+photoshop_selection_to_path({ tolerance: 1.5, name: "Subject outline" })
+```
+
 ### History & Undo/Redo
 
 #### `photoshop_undo`
@@ -1106,8 +1201,29 @@ Requires Photoshop 24+ and signed-in Adobe generative credits. Call `photoshop_g
 #### `photoshop_generative_fill`
 Fill the current selection with Generative Fill. **Parameters:** `prompt` (required)
 
+Sends the `syntheticFill` descriptor in the full form Photoshop records (all `gi_*` options), then the two older short forms as fallbacks. A credit, sign-in, network or cancel error stops the retries. If Photoshop shows its own error dialog or stays busy after a failed job, press Esc in Photoshop before the next call.
+
 #### `photoshop_generative_remove`
-AI Remove on the current selection. **Parameters:** `feather_px`, `auto_select_subject`
+AI Remove on the current selection (Generative Fill with a blank prompt). **Parameters:** `feather_px`, `auto_select_subject`
+
+#### `photoshop_remove_object`
+Remove a named object ("remove the logo") without a manual selection. The AI finds the object with `photoshop_get_preview` and passes its box; the tool selects it, pads and feathers the edge, then fills it away.
+
+**Parameters:**
+- `box` (object): `{ left, top, right, bottom }` in document pixels (required unless `target: "subject"`)
+- `target` (string, optional): `box` (default) or `subject` (Select Subject)
+- `shape` (string, optional): `rectangle` (default) or `ellipse`
+- `padding_px` (number, optional): grow the selection, default 8
+- `feather_px` (number, optional): soften the edge, default 2
+- `method` (string, optional): `auto` (default: Generative Fill, then Content-Aware Fill if it fails), `generative`, `content_aware` (no credits)
+
+**Returns:** `{ ok, summary, details: { method, selection_bounds, padding_px, feather_px, generative_error? } }`
+
+```javascript
+// Example: "remove the logo in the top-right corner"
+photoshop_get_preview({})            // AI looks at the image and finds the logo
+photoshop_remove_object({ box: { left: 1640, top: 40, right: 1880, bottom: 160 } })
+```
 
 #### `photoshop_generative_expand`
 Extend canvas with Generative Expand. **Parameters:** `prompt`, `direction`

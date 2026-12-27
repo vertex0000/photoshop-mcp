@@ -54,6 +54,7 @@ const CATEGORY_BY_FILE: Record<string, { id: string; label: string }> = {
   'text-tools.ts': { id: 'text', label: 'Text' },
   'selection-tools.ts': { id: 'selection', label: 'Selections & masks' },
   'mask-tools.ts': { id: 'selection', label: 'Selections & masks' },
+  'path-tools.ts': { id: 'paths', label: 'Paths & pen tool' },
   'history-tools.ts': { id: 'history', label: 'History & undo' },
   'action-tools.ts': { id: 'automation', label: 'Actions & scripts' },
   'image-tools.ts': { id: 'image', label: 'Image' },
