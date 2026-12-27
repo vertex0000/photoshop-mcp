@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.alisaitteke/photoshop-mcp",
+  "name": "io.github.vertex0000/photoshop-mcp",
   "description": "MCP server for Adobe Photoshop — 133 tools (generative AI + recipes), standalone web UI. Control Ph…",
   "repository": {
-    "url": "https://github.com/alisaitteke/photoshop-mcp",
+    "url": "https://github.com/vertex0000/photoshop-mcp",
     "source": "github"
   },
   "version": "1.7.40",
-  "mcpName": "io.github.alisaitteke/photoshop-mcp",
+  "mcpName": "io.github.vertex0000/photoshop-mcp",
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "@alisaitteke/photoshop-mcp",
+      "identifier": "@royalshubham/photoshop-mcp",
       "version": "1.7.40",
       "transport": {
         "type": "stdio"

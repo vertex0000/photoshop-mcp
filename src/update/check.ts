@@ -8,10 +8,10 @@ import { Logger } from '../utils/logger.js';
 export const UPDATE_CHECK_ENV = 'PSMCP_UPDATE_CHECK';
 export const INSTALL_CHANNEL_ENV = 'PSMCP_INSTALL_CHANNEL';
 export const UPDATE_NOTICE_MARKER = 'UPDATE_AVAILABLE';
-export const NPM_PACKAGE_NAME = '@alisaitteke/photoshop-mcp';
+export const NPM_PACKAGE_NAME = '@royalshubham/photoshop-mcp';
 /** dist-tags only: ~20 bytes instead of the full packument. */
 export const UPDATE_CHECK_URL =
-  'https://registry.npmjs.org/-/package/@alisaitteke%2fphotoshop-mcp/dist-tags';
+  'https://registry.npmjs.org/-/package/@royalshubham%2fphotoshop-mcp/dist-tags';
 export const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const UPDATE_CHECK_TIMEOUT_MS = 3000;
 export const UPDATE_NOTICE_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;

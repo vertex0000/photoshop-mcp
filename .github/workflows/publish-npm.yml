@@ -1,0 +1,125 @@
+# Publishes this fork to npm as `@royalshubham/photoshop-mcp` on every push to
+# master (and on a manual run).
+#
+# Nothing is published until one of these is set up (Settings → Secrets and
+# variables → Actions):
+#   - secret NPM_TOKEN: an npm granular access token. Needed for the very first
+#     publish, because npm Trusted Publishing can only be configured on a
+#     package that already exists.
+#   - variable NPM_TRUSTED_PUBLISHING = true: after npmjs.com → package →
+#     Settings → Trusted Publisher is set to this repo and workflow
+#     (publish-npm.yml). Then NPM_TOKEN can be deleted; GitHub OIDC is used.
+# Without either, the job only logs a notice and stops.
+#
+# Version: if package.json holds a version newer than the one on npm, that
+# version is used; otherwise the npm patch version is bumped by one (the bump
+# is not committed back). Bump package.json yourself for minor/major.
+name: Publish to npm
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'site/**'
+      - 'images/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'vertex0000/photoshop-mcp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check publish setup
+        id: setup
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING }}
+        run: |
+          if [[ -n "$NPM_TOKEN" ]]; then
+            echo "mode=token" >> "$GITHUB_OUTPUT"
+          elif [[ "$TRUSTED" == "true" ]]; then
+            echo "mode=oidc" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Not published: set the NPM_TOKEN secret (first publish) or the NPM_TRUSTED_PUBLISHING=true variable (after Trusted Publisher is set on npmjs.com)."
+            echo "mode=off" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: steps.setup.outputs.mode != 'off'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        if: steps.setup.outputs.mode != 'off'
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+
+      # Trusted Publishing (OIDC) needs npm 11.5.1 or newer.
+      - name: Update npm
+        if: steps.setup.outputs.mode != 'off'
+        run: npm install -g npm@11
+
+      # `prepare` builds the server and the web UI.
+      - name: Install dependencies and build
+        if: steps.setup.outputs.mode != 'off'
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint and unit tests
+        if: steps.setup.outputs.mode != 'off'
+        run: |
+          npm run lint
+          npm run test:unit
+
+      - name: Pick version
+        if: steps.setup.outputs.mode != 'off'
+        id: version
+        run: |
+          NAME="$(node -p "require('./package.json').name")"
+          LOCAL="$(node -p "require('./package.json').version")"
+          LATEST="$(npm view "$NAME" version 2>/dev/null || true)"
+          NEXT="$(LOCAL="$LOCAL" LATEST="$LATEST" node -e '
+            const parse = (v) => v.split("-")[0].split(".").map(Number);
+            const local = process.env.LOCAL;
+            const latest = process.env.LATEST;
+            if (!latest) { console.log(local); process.exit(0); }
+            const a = parse(local), b = parse(latest);
+            for (let i = 0; i < 3; i++) {
+              if (a[i] > b[i]) { console.log(local); process.exit(0); }
+              if (a[i] < b[i]) break;
+            }
+            console.log(`${b[0]}.${b[1]}.${b[2] + 1}`);
+          ')"
+          echo "npm has: ${LATEST:-nothing yet}, publishing: $NEXT"
+          npm version "$NEXT" --no-git-tag-version --allow-same-version
+          npm run sync:server-version
+          echo "next=$NEXT" >> "$GITHUB_OUTPUT"
+
+      - name: Publish with token
+        if: steps.setup.outputs.mode == 'token'
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish with Trusted Publishing (OIDC)
+        if: steps.setup.outputs.mode == 'oidc'
+        run: npm publish --access public
+
+      - name: Summary
+        if: steps.setup.outputs.mode != 'off'
+        run: echo "Published @royalshubham/photoshop-mcp@${{ steps.version.outputs.next }}" >> "$GITHUB_STEP_SUMMARY"

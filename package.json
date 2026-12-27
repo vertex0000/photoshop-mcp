@@ -1,5 +1,5 @@
 {
-  "name": "@alisaitteke/photoshop-mcp",
+  "name": "@royalshubham/photoshop-mcp",
   "version": "1.7.40",
   "description": "MCP server for Adobe Photoshop — 133 tools (generative AI + recipes), standalone web UI. Control Photoshop from Cursor, Claude, or natural language.",
   "main": "dist/index.js",
@@ -71,14 +71,17 @@
     "hono"
   ],
   "author": "Ali Sait Teke (https://alisait.com)",
+  "contributors": [
+    "vertex0000 (https://github.com/vertex0000)"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/alisaitteke/photoshop-mcp.git"
+    "url": "git+https://github.com/vertex0000/photoshop-mcp.git"
   },
-  "homepage": "https://photoshop-mcp.com/",
+  "homepage": "https://github.com/vertex0000/photoshop-mcp#readme",
   "bugs": {
-    "url": "https://github.com/alisaitteke/photoshop-mcp/issues"
+    "url": "https://github.com/vertex0000/photoshop-mcp/issues"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -103,7 +106,7 @@
     "open": "^10.1.0",
     "zod": "^4.4.3"
   },
-  "mcpName": "io.github.alisaitteke/photoshop-mcp",
+  "mcpName": "io.github.vertex0000/photoshop-mcp",
   "devDependencies": {
     "@anthropic-ai/mcpb": "^2.1.2",
     "@eslint/js": "^9.18.0",
