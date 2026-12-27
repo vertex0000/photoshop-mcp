@@ -3865,6 +3865,41 @@ export const ExtendScriptSnippets = {
      * The recorded event is syntheticFill.
      * @see https://community.adobe.com/feature-requests-713/please-please-create-a-larger-generative-ai-prompt-field-1615149
      */
+    function __mcp_syntheticFillDesc(doc, text, flow, variant) {
+      var desc = new ActionDescriptor();
+      var ref = new ActionReference();
+      ref.putEnumerated(sTID('document'), sTID('ordinal'), sTID('targetEnum'));
+      desc.putReference(sTID('null'), ref);
+      try { desc.putInteger(sTID('documentID'), doc.id); } catch (eDoc) {}
+      try { desc.putInteger(sTID('layerID'), doc.activeLayer.id); } catch (eLayer) {}
+      desc.putString(sTID('prompt'), text);
+      desc.putString(sTID('serviceID'), 'clio');
+      desc.putEnumerated(sTID('workflowType'), sTID('genWorkflow'), sTID(flow));
+      if (variant === 'minimal') return desc;
+      var clio = new ActionDescriptor();
+      clio.putString(sTID('gi_PROMPT'), text);
+      clio.putString(sTID('gi_MODE'), flow === 'text_to_image' ? 't2i' : 'ginp');
+      if (variant === 'recorded') {
+        // Full option set as Photoshop's ScriptingListener records a
+        // Generative Fill (Contextual Task Bar → Generate). Newer builds reject
+        // the short form with "General Photoshop error".
+        clio.putInteger(sTID('gi_SEED'), -1);
+        clio.putInteger(sTID('gi_NUM_STEPS'), -1);
+        clio.putInteger(sTID('gi_GUIDANCE'), 6);
+        clio.putInteger(sTID('gi_SIMILARITY'), 0);
+        clio.putBoolean(sTID('gi_CROP'), false);
+        clio.putBoolean(sTID('gi_DILATE'), false);
+        clio.putInteger(sTID('gi_CONTENT_PRESERVE'), 0);
+        clio.putBoolean(sTID('gi_ENABLE_PROMPT_FILTER'), true);
+        clio.putBoolean(sTID('dualCrop'), true);
+        clio.putString(sTID('gi_ADVANCED'), '{"enable_mts":true}');
+      }
+      var opts = new ActionDescriptor();
+      opts.putObject(sTID('clio'), sTID('clio'), clio);
+      desc.putObject(sTID('serviceOptionsList'), sTID(variant === 'recorded' ? 'target' : 'null'), opts);
+      return desc;
+    }
+
     function __mcp_syntheticFill(doc, prompt, workflow) {
       try {
         var bg = doc.backgroundLayer;
@@ -3873,33 +3908,23 @@ export const ExtendScriptSnippets = {
       var text = prompt || '';
       var flow = workflow || 'in_painting';
       var last = '';
-      var withOptions = [false, true];
-      for (var i = 0; i < withOptions.length; i++) {
+      var errors = [];
+      // Recorded form first; the two older forms stay as fallbacks for
+      // builds that accepted them.
+      var variants = ['recorded', 'minimal', 'options'];
+      for (var i = 0; i < variants.length; i++) {
         try {
-          var desc = new ActionDescriptor();
-          var ref = new ActionReference();
-          ref.putEnumerated(sTID('document'), sTID('ordinal'), sTID('targetEnum'));
-          desc.putReference(sTID('null'), ref);
-          try { desc.putInteger(sTID('documentID'), doc.id); } catch (eDoc) {}
-          try { desc.putInteger(sTID('layerID'), doc.activeLayer.id); } catch (eLayer) {}
-          desc.putString(sTID('prompt'), text);
-          desc.putString(sTID('serviceID'), 'clio');
-          desc.putEnumerated(sTID('workflowType'), sTID('genWorkflow'), sTID(flow));
-          if (withOptions[i]) {
-            var clio = new ActionDescriptor();
-            clio.putString(sTID('gi_PROMPT'), text);
-            clio.putString(sTID('gi_MODE'), flow === 'text_to_image' ? 't2i' : 'ginp');
-            var opts = new ActionDescriptor();
-            opts.putObject(sTID('clio'), sTID('clio'), clio);
-            desc.putObject(sTID('serviceOptionsList'), sTID('null'), opts);
-          }
-          executeAction(sTID('syntheticFill'), desc, DialogModes.NO);
-          return withOptions[i] ? 'syntheticFill_clio' : 'syntheticFill';
+          executeAction(sTID('syntheticFill'), __mcp_syntheticFillDesc(doc, text, flow, variants[i]), DialogModes.NO);
+          return variants[i] === 'minimal' ? 'syntheticFill' : 'syntheticFill_' + variants[i];
         } catch (eFill) {
           last = eFill.message || String(eFill);
+          errors.push(variants[i] + ': ' + last);
+          // A cancelled job or an account/credit problem will not be fixed by
+          // another descriptor; stop instead of queueing more cloud jobs.
+          if (/cancel|credit|quota|sign in|signed in|subscription|offline|network/i.test(last)) break;
         }
       }
-      throw new Error(last || 'syntheticFill failed');
+      throw new Error(errors.length ? errors.join(' | ') : 'syntheticFill failed');
     }
   `,
 
@@ -3967,7 +3992,7 @@ export const ExtendScriptSnippets = {
     var baselineHist = __mcp_historyIndex(doc);
     var actionId = '';
     try {
-      actionId = __mcp_syntheticFill(doc, 'remove the selected object');
+      actionId = __mcp_syntheticFill(doc, '');
     } catch (eGen) {
       var msg = String(eGen.message || eGen);
       var code = /credit|quota|sign in|subscription/i.test(msg)

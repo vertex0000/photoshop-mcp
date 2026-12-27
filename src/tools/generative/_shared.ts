@@ -54,6 +54,8 @@ export function parseGenerativeResult(raw: unknown): ToolResult {
       'generative_timeout',
       'generative_unavailable',
       'version_unsupported',
+      'no_active_document',
+      'invalid_arguments',
     ];
     const code: PhotoshopErrorCode = allowed.includes(rawCode as PhotoshopErrorCode)
       ? (rawCode as PhotoshopErrorCode)

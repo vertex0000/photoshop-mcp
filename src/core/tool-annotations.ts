@@ -115,6 +115,11 @@ export const TOOL_ANNOTATIONS: Record<string, PhotoshopToolAnnotations> = {
   photoshop_select_subject: edit(false),
   photoshop_content_aware_fill: harm(false),
 
+  photoshop_draw_path: harm(false),
+  photoshop_draw_svg_path: harm(false),
+  photoshop_list_paths: read,
+  photoshop_selection_to_path: edit(false),
+
   photoshop_apply_gradient_mask: harm(false),
   photoshop_create_clipping_mask: edit(true),
   photoshop_release_clipping_mask: edit(true),
@@ -134,6 +139,7 @@ export const TOOL_ANNOTATIONS: Record<string, PhotoshopToolAnnotations> = {
 
   photoshop_generative_fill: harm(false, true),
   photoshop_generative_remove: harm(false, true),
+  photoshop_remove_object: harm(false, true),
   photoshop_generative_expand: harm(false, true),
   photoshop_generative_upscale: harm(false, true),
   photoshop_sky_replacement: harm(false),
