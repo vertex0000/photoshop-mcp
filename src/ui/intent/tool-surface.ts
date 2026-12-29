@@ -25,6 +25,7 @@ import { createSessionTools } from '../../tools/session-tools.js';
 import { createSmartObjectTools } from '../../tools/smart-object-tools.js';
 import { createStackTools } from '../../tools/stack-tools.js';
 import { createStateTools } from '../../tools/state-tools.js';
+import { createStockTools } from '../../tools/stock-tools.js';
 import { createStyleTools } from '../../tools/style-tools.js';
 import { createTextTools } from '../../tools/text-tools.js';
 
@@ -53,6 +54,7 @@ export function listToolSurfaces(): ToolSurface[] {
     ...createLayerTools(connection),
     ...createImageTools(connection),
     ...createImagePlacementTools(connection),
+    ...createStockTools(connection),
     ...createSmartObjectTools(connection),
     ...createLayerTransformTools(connection),
     ...createLayerPropertiesTools(connection),

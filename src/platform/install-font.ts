@@ -89,7 +89,9 @@ export async function installUserFont(
   }
 
   if (process.platform === 'win32' && !options?.destDir) {
-    const title = face.family || face.fullName || destName;
+    // Full name, not family: the static files of one family share the family name, so
+    // Bold would replace Regular's registry entry.
+    const title = face.fullName || face.family || destName;
     await registerWindowsUserFont(dest, title, fontOutlineKind(data, extension));
   }
 

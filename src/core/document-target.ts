@@ -12,6 +12,11 @@ export const DOCUMENT_ID_SCHEMA_EXCLUDES = new Set([
   'photoshop_list_documents',
   'photoshop_set_active_document',
   'photoshop_submit_feedback',
+  'photoshop_setup_photo_keys',
+  'photoshop_search_stock_photos',
+  'photoshop_search_icons',
+  'photoshop_search_free_fonts',
+  'photoshop_add_free_font',
 ]);
 
 /**

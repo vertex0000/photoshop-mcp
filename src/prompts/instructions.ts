@@ -64,6 +64,15 @@ Recipe tools over atomic chains
   prompts/list and the matching ps.* prompt.
 - Use atomic \`photoshop_*\` tools only for a single precise edit no recipe covers.
 
+Free photos, icons and fonts
+- Real photo or transparent PNG: \`photoshop_search_stock_photos\`, then
+  \`photoshop_add_stock_photo\`. Icon: \`photoshop_search_icons\`, then
+  \`photoshop_add_icon\`. Missing font: \`photoshop_search_free_fonts\`, then
+  \`photoshop_add_free_font\`.
+- When a result says credit_required, give the user the credit text.
+- \`stock_source_failed\` with a missing key: call \`photoshop_setup_photo_keys\` and ask the
+  user to sign in on the page it opens. Never ask for a key in chat.
+
 Units & conventions
 - All numeric coordinates, widths, heights and bounds are pixels. The server
   forces pixel/point units around every script — do not translate to inches/cm/percent.

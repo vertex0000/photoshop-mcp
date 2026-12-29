@@ -55,6 +55,14 @@ export const TOOL_ANNOTATIONS: Record<string, PhotoshopToolAnnotations> = {
   photoshop_place_image: edit(false),
   photoshop_open_image: edit(false),
 
+  photoshop_setup_photo_keys: edit(true, true),
+  photoshop_search_stock_photos: edit(true, true),
+  photoshop_add_stock_photo: edit(false, true),
+  photoshop_search_icons: edit(true, true),
+  photoshop_add_icon: edit(false, true),
+  photoshop_search_free_fonts: edit(true, true),
+  photoshop_add_free_font: edit(true, true),
+
   photoshop_convert_to_smart_object: edit(false),
   photoshop_replace_smart_object_contents: harm(true),
   photoshop_edit_smart_object_contents: edit(false),

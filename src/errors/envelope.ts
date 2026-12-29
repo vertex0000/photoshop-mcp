@@ -31,6 +31,7 @@ export type PhotoshopErrorCode =
   | 'photoshop_unreachable'
   | 'automation_permission_denied'
   | 'photoshop_app_not_resolved'
+  | 'stock_source_failed'
   | 'unknown';
 
 export interface PhotoshopErrorEnvelope {

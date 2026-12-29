@@ -340,7 +340,7 @@ interface FontRefreshResult {
  * looking a font up. Copying a file into the user font folder does not
  * update an already-open session by itself.
  */
-async function refreshPhotoshopFontList(
+export async function refreshPhotoshopFontList(
   connection: PhotoshopConnection,
   postScriptNames: string[]
 ): Promise<FontRefreshResult> {

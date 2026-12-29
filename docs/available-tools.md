@@ -1,6 +1,6 @@
 # Available Tools
 
-**133 tools total** — 116 atomic `photoshop_*` tools plus 17 recipe `photoshop_recipe_*` workflows (single undo step each).
+**140 tools total** — 123 atomic `photoshop_*` tools plus 17 recipe `photoshop_recipe_*` workflows (single undo step each).
 
 Reference for all atomic `photoshop_*` MCP tools exposed by this server (parameters, examples, and return shapes).
 
@@ -621,6 +621,45 @@ Invert colors of the layer.
 photoshop_invert()
 ```
 
+### Free photos, icons and fonts
+
+Files and `credits.csv` (source, author and license of each file) are saved under `~/.photoshop-mcp/assets`.
+
+| Source | Used for | Key |
+| ------ | -------- | --- |
+| Iconify | icons | none |
+| Google Fonts | fonts | none |
+| Pexels | photos | `PEXELS_API_KEY` |
+| Pixabay | photos, transparent PNG | `PIXABAY_API_KEY` |
+| Unsplash | photos (credit required) | `UNSPLASH_ACCESS_KEY` |
+| Openverse | backup when no key is set; few searches a day | none |
+
+Save keys as `NAME=value` lines in `~/.photoshop-mcp/keys.env`, or as environment variables. No restart is needed after editing the file.
+
+#### `photoshop_setup_photo_keys`
+Open a local page where the owner of this fork signs in once per computer. Their keys are copied from a private Supabase table into `keys.env`, and changes are picked up once a day. Other users can put their own keys in `keys.env`. No parameters.
+
+#### `photoshop_search_stock_photos`
+Search the photo sites. **Parameters:** `query` (required), `source`, `orientation`, `transparent` (Pixabay only), `limit`.
+
+#### `photoshop_add_stock_photo`
+Place a search result as a Smart Object. Covers the canvas unless `width` or `height` is given. **Parameters:** `source` and `id` (required), `width`, `height`, `x`, `y`, `layer_name`.
+
+#### `photoshop_search_icons`
+Search Iconify. Returns only icons that need no visible credit unless `allow_credit_required` is true. **Parameters:** `query` (required), `allow_credit_required`, `limit`.
+
+#### `photoshop_add_icon`
+Place an icon as a vector Smart Object. **Parameters:** `icon` (required), `size`, `color`, `x`, `y`, `layer_name`, `allow_credit_required`.
+
+#### `photoshop_search_free_fonts`
+Search Google Fonts. Use `script: "devanagari"` for Hindi and Marathi. **Parameters:** `query`, `script`, `category`, `limit`.
+
+#### `photoshop_add_free_font`
+Download and install a family for the current user. **Parameters:** `family` (required), `weights`, `italic`.
+
+```javascript
+photoshop_add_icon({ icon: "mdi:instagram", size: 200, color: "#E1306C", x: 820, y: 60 })
+```
 ### Text Formatting
 
 #### `photoshop_list_fonts`

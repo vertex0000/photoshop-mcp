@@ -1024,6 +1024,11 @@ export type GradientMaskDirection =
 /**
  * Common ExtendScript snippets
  */
+/** cover fills the canvas; contain fits inside the given box. */
+export type PlaceFit =
+  | { mode: 'cover' }
+  | { mode: 'contain'; width?: number; height?: number };
+
 export const ExtendScriptSnippets = {
   /**
    * Get Photoshop application info
@@ -1313,6 +1318,65 @@ export const ExtendScriptSnippets = {
       // Place succeeded; layer metadata is best-effort
     }
     return result;
+  `,
+
+  /**
+   * Place a file, scale it to a box (or to cover the canvas), position and name it.
+   * One history step. Null x/y centers the layer on that axis.
+   */
+  placeFitted: (
+    filePath: string,
+    fit: PlaceFit,
+    x: number | null,
+    y: number | null,
+    layerName: string
+  ) => `
+    ${helperFunctions}
+
+    if (app.documents.length === 0) {
+      throw new Error('No active document');
+    }
+    var imageFile = new File("${jsString(filePath)}");
+    if (!imageFile.exists) {
+      throw new Error('Image file not found: ${jsString(filePath)}');
+    }
+    var doc = app.activeDocument;
+    var canvasW = doc.width.as('px');
+    var canvasH = doc.height.as('px');
+
+    function placedBox(layer) {
+      var b = layer.bounds;
+      var left = b[0].as('px'), top = b[1].as('px');
+      return { left: left, top: top, width: b[2].as('px') - left, height: b[3].as('px') - top };
+    }
+
+    function placeFittedStep() {
+      var desc = new ActionDescriptor();
+      desc.putPath(cTID('null'), imageFile);
+      desc.putEnumerated(cTID('FTcs'), cTID('QCSt'), cTID('Qcsa'));
+      executeAction(cTID('Plc '), desc, DialogModes.NO);
+
+      var layer = doc.activeLayer;
+      var box = placedBox(layer);
+      if (box.width <= 0 || box.height <= 0) {
+        throw new Error('The placed file has no visible pixels');
+      }
+      var scaleW = ${fit.mode === 'cover' ? 'canvasW' : (fit.width ?? 'Infinity')} / box.width;
+      var scaleH = ${fit.mode === 'cover' ? 'canvasH' : (fit.height ?? 'Infinity')} / box.height;
+      var scale = ${fit.mode === 'cover' ? 'Math.max' : 'Math.min'}(scaleW, scaleH) * 100;
+      layer.resize(scale, scale, AnchorPosition.MIDDLECENTER);
+
+      box = placedBox(layer);
+      var targetX = ${x ?? '(canvasW - box.width) / 2'};
+      var targetY = ${y ?? '(canvasH - box.height) / 2'};
+      layer.translate(targetX - box.left, targetY - box.top);
+      layer.name = "${jsString(layerName)}";
+    }
+
+    var placeError = null;
+    doc.suspendHistory('Add stock asset', 'try { placeFittedStep(); } catch (e) { placeError = e; }');
+    if (placeError) throw new Error(placeError.message || String(placeError));
+    return { layerName: doc.activeLayer.name, layerBounds: placedBox(doc.activeLayer) };
   `,
 
   /**
